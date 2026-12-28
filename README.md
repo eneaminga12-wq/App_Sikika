@@ -13,7 +13,7 @@ A **mobile-first, research-only healthcare communication prototype** for Deaf an
 5. Click **Connect**, copy the local token into Settings, and choose **Connect backend**.
 6. Open **AI training**. Use verified, consented practice data. Select a label, participant code and training/test split. Capture a camera image or upload JPEG/PNG/WebP files. Do not enter real patient information.
 
-On macOS/Linux, use `python3 tools/start_backend.py` (Python 3.10–3.12). To run the isolated backend again, use the same script. The default server is bound to loopback only.
+On macOS/Linux, use `python3 tools/start_backend.py` (Python 3.10–3.12). Minimal Linux systems need the EGL libraries (`sudo apt-get install libegl1 libgles2 python3-venv`). To run the isolated backend again, use the same script. The default server is bound to loopback only.
 
 ## Flutter Android app (native)
 
@@ -53,7 +53,24 @@ cd mobile
 flutter build apk --debug
 ```
 
-Output: `mobile/build/app/outputs/flutter-apk/app-debug.apk`. This APK is a development client and still needs the running backend. GitHub Actions is configured to validate the Python service and build the Android debug APK as an artifact when the repository is pushed. An Android APK has not been built in the current workspace (Flutter and Android SDK absent).
+Output: `mobile/build/app/outputs/flutter-apk/app-debug.apk`. This APK is a development client and still needs the running backend. GitHub Actions is configured to validate the Python service and build the Android debug APK as an artifact when the repository is pushed.
+
+## Web app
+
+The hosted web app is the same Flutter interface built for the browser. The Python stack's large OpenCV and MediaPipe dependencies, its need for system EGL libraries, and its local files do not fit the static hosting used here, so `webapp/src/` carries an on-device counterpart of the SIKIKA API:
+
+- the same pinned Google MediaPipe Hand Landmarker file (checked against SHA-256 during the build) and the same landmark normalization;
+- the same dataset rules, Random Forest settings and rejection thresholds, implemented in JavaScript, so trained models are not interchangeable with the Python ones;
+- up to 1,000 samples stored only in the visitor's browser (IndexedDB). Images are never uploaded. Settings can delete the stored data.
+
+Build it with Node 22. The build downloads Flutter 3.50.4 unless `FLUTTER_BIN` points to an installed SDK.
+
+```sh
+npm ci
+npm test
+npm run build
+python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
+```
 
 ## AI training workflow
 

@@ -30,7 +30,7 @@ def create_app(data_dir:Path|None=None, detector=None, api_token:str|None=None):
     app=FastAPI(lifespan=lifespan,title="SIKIKA API",version="1.0.0",description="Experimental static single-hand sign recognition. No clinical use.",docs_url="/docs",redoc_url=None)
     app.state.local_token=token
     def authorize(x_sikika_token:str=Header(default="")):
-        if not secrets.compare_digest(x_sikika_token,token):
+        if not secrets.compare_digest(x_sikika_token.encode(),token.encode()):
             raise HTTPException(status_code=401,detail="Invalid local API token. Copy the token from the backend terminal into Settings.")
     def status():
         counts=store.counts()

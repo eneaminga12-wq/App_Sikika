@@ -1,7 +1,7 @@
-import 'dart:typed_data';
-import 'dart:io';
+import 'dart:io' show File;
 
 import 'package:camera/camera.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 class CapturePage extends StatefulWidget {
@@ -28,20 +28,21 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
   Future<void> _start([CameraDescription? selected]) async {
     final gen = ++_generation;
     final prev = _controller;
-    if (mounted)
+    if (mounted) {
       setState(() {
         _controller = null;
         _loading = true;
         _error = null;
       });
+    }
     await prev?.dispose();
     CameraController? next;
     try {
       _cameras = await availableCameras();
-      if (_cameras.isEmpty)
+      if (_cameras.isEmpty) {
         throw CameraException('no-cameras', 'No camera found.');
-      final cam =
-          selected ??
+      }
+      final cam = selected ??
           _cameras.firstWhere(
             (c) => c.lensDirection == CameraLensDirection.front,
             orElse: () => _cameras.first,
@@ -58,7 +59,7 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
       });
     } catch (e) {
       await next?.dispose();
-      if (mounted && gen == _generation)
+      if (mounted && gen == _generation) {
         setState(() {
           _loading = false;
           _error = tr(
@@ -66,19 +67,26 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
             'Kamera haipatikani. Hakiki ruhusa au tumia picha.',
           );
         });
+      }
     }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.inactive ||
-        state == AppLifecycleState.paused) {
+    // Browsers report inactive for permission prompts and focus changes.
+    final away = kIsWeb
+        ? state == AppLifecycleState.hidden || state == AppLifecycleState.paused
+        : state == AppLifecycleState.inactive ||
+            state == AppLifecycleState.paused;
+    if (away) {
       _generation++;
       final c = _controller;
       _controller = null;
       c?.dispose();
       if (mounted) setState(() => _loading = true);
-    } else if (state == AppLifecycleState.resumed && mounted) {
+    } else if (state == AppLifecycleState.resumed &&
+        mounted &&
+        (!kIsWeb || (_controller == null && _loading))) {
       _start();
     }
   }
@@ -93,15 +101,16 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
       final Uint8List data = await file.readAsBytes();
       if (mounted) Navigator.pop(context, data);
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _error = tr(
             'Could not capture photo. Try again.',
             'Imeshindwa kunasa picha. Jaribu tena.',
           ),
         );
+      }
     } finally {
-      if (file != null) {
+      if (file != null && !kIsWeb) {
         try {
           await File(file.path).delete();
         } catch (_) {}
@@ -132,48 +141,51 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
                 child: _loading
                     ? const CircularProgressIndicator(color: Colors.white)
                     : c == null
-                    ? Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.videocam_off_outlined,
-                              size: 54,
-                              color: Colors.white70,
-                            ),
-                            const SizedBox(height: 16),
-                            Text(
-                              _error ?? 'Camera unavailable',
-                              style: const TextStyle(color: Colors.white),
-                              textAlign: TextAlign.center,
-                            ),
-                            TextButton(
-                              onPressed: () => _start(),
-                              child: Text(tr('Try again', 'Jaribu tena')),
-                            ),
-                          ],
-                        ),
-                      )
-                    : Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          CameraPreview(c),
-                          IgnorePointer(
-                            child: Container(
-                              width: 210,
-                              height: 230,
-                              decoration: BoxDecoration(
-                                border: Border.all(
-                                  color: const Color(0xff8bf5dc),
-                                  width: 2,
+                        ? Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.videocam_off_outlined,
+                                  size: 54,
+                                  color: Colors.white70,
                                 ),
-                                borderRadius: BorderRadius.circular(14),
-                              ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  _error ?? 'Camera unavailable',
+                                  style: const TextStyle(color: Colors.white),
+                                  textAlign: TextAlign.center,
+                                ),
+                                TextButton(
+                                  onPressed: () => _start(),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: const Color(0xff8bf5dc),
+                                  ),
+                                  child: Text(tr('Try again', 'Jaribu tena')),
+                                ),
+                              ],
                             ),
+                          )
+                        : Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              CameraPreview(c),
+                              IgnorePointer(
+                                child: Container(
+                                  width: 210,
+                                  height: 230,
+                                  decoration: BoxDecoration(
+                                    border: Border.all(
+                                      color: const Color(0xff8bf5dc),
+                                      width: 2,
+                                    ),
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
               ),
             ),
             Padding(
@@ -198,10 +210,10 @@ class _CapturePageState extends State<CapturePage> with WidgetsBindingObserver {
                       onPressed: _capturing
                           ? null
                           : () => _start(
-                              _cameras.firstWhere(
-                                (x) => x.name != c.description.name,
+                                _cameras.firstWhere(
+                                  (x) => x.name != c.description.name,
+                                ),
                               ),
-                            ),
                       icon: const Icon(
                         Icons.cameraswitch_outlined,
                         color: Colors.white,

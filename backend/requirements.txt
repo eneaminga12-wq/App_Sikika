@@ -1,0 +1,8 @@
+fastapi>=0.115,<1
+uvicorn>=0.32,<1
+python-multipart>=0.0.20,<1
+mediapipe==0.10.35
+numpy>=1.26,<3
+scikit-learn>=1.5,<2
+pillow>=10,<14
+joblib>=1.4,<2

@@ -1,0 +1,46 @@
+name: Validate SIKIKA
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements-test.txt
+      - run: python download_model.py
+      - run: python -m unittest discover -s tests -v
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: python tools/setup_mobile.py
+      - working-directory: mobile
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - working-directory: mobile
+        run: flutter test
+      - working-directory: mobile
+        run: flutter build apk --debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sikika-android-debug
+          path: mobile/build/app/outputs/flutter-apk/app-debug.apk

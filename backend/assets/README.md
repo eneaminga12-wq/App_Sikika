@@ -1,0 +1,1 @@
+The MediaPipe Hand Landmarker file is an upstream Google model, not a trained sign-language classifier. It is fetched by `../download_model.py`, pinned to float16 version 1 and checked against SHA-256. Do not commit downloaded model files. Documentation: https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker
